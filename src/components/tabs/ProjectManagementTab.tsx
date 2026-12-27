@@ -5,7 +5,7 @@ import {
   TrendingUp, AlertTriangle, Layers, Edit2, X, Sparkles, ArrowRight, Compass
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { Project, User } from '../../types';
+import { Project, User, Milestone } from '../../types';
 import { adminApi } from '../../api';
 import { toast } from '../../context/ToastContext';
 import { ExpeditionRoadmapModal } from '../ExpeditionRoadmapModal';
@@ -13,17 +13,30 @@ import { ExpeditionRoadmapModal } from '../ExpeditionRoadmapModal';
 interface ProjectManagementTabProps {
   projects: Project[];
   users?: User[];
+  currentUser?: User | null;
   onProjectMutated: () => void;
 }
 
 export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({ 
   projects = [], 
   users = [], 
+  currentUser,
   onProjectMutated 
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [roadmapProject, setRoadmapProject] = useState<Project | null>(null);
+  const activeRoadmapProject = roadmapProject
+    ? projects.find(p => String(p.id) === String(roadmapProject.id)) || roadmapProject
+    : null;
+
+  // Milestone Submit / Review Modals
+  const [milestoneToSubmit, setMilestoneToSubmit] = useState<Milestone | null>(null);
+  const [evidenceNotes, setEvidenceNotes] = useState('');
+  const [evidenceUrl, setEvidenceUrl] = useState('');
+  const [milestoneToReview, setMilestoneToReview] = useState<Milestone | null>(null);
+  const [reviewComments, setReviewComments] = useState('');
+  const [isMilestoneActionLoading, setIsMilestoneActionLoading] = useState(false);
 
   // Provision Project Modal (2-Step Planning Wizard)
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -1173,11 +1186,188 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
       )}
       {/* Interactive Project Expedition Roadmap Modal */}
       <ExpeditionRoadmapModal
-        isOpen={Boolean(roadmapProject)}
+        isOpen={Boolean(activeRoadmapProject)}
         onClose={() => setRoadmapProject(null)}
-        project={roadmapProject}
-        currentUser={users[0] || ({ id: 1, fullName: 'Admin', email: 'admin@system.local', role: 'ADMIN' } as User)}
+        project={activeRoadmapProject}
+        currentUser={currentUser || users[0] || ({ id: 1, fullName: 'Admin', email: 'admin@system.local', role: 'ADMIN' } as User)}
+        onSubmitForReview={(m) => {
+          setEvidenceNotes(m.evidenceNotes || '');
+          setEvidenceUrl(m.evidenceUrl || '');
+          setMilestoneToSubmit(m);
+        }}
+        onReviewMilestone={(m) => {
+          setReviewComments('');
+          setMilestoneToReview(m);
+        }}
       />
+
+      {/* MODAL: SUBMIT MILESTONE FOR REVIEW GATE */}
+      {milestoneToSubmit && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white border border-indigo-200 rounded-2xl p-5 sm:p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-left">
+            <h3 className="font-bold text-base text-gray-900">Submit Milestone for Verification Gate</h3>
+            <p className="text-xs text-gray-700">
+              Submitting Stage {milestoneToSubmit.sequence}: <strong className="text-gray-900">{milestoneToSubmit.title}</strong>
+            </p>
+            <div className="bg-gray-50 p-3 rounded-lg border border-gray-200 text-xs">
+              <span className="text-indigo-700 font-bold block mb-0.5">Required Acceptance Criteria:</span>
+              <p className="text-gray-700 font-mono">{milestoneToSubmit.acceptanceCriteria}</p>
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-700 block mb-1">
+                Evidence Notes & Verification Test Results *
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={evidenceNotes}
+                onChange={e => setEvidenceNotes(e.target.value)}
+                placeholder="Detail verification numbers, test logs, simulation results..."
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-gray-700 block mb-1">
+                Deliverable Document / Repository URL
+              </label>
+              <input
+                type="url"
+                value={evidenceUrl}
+                onChange={e => setEvidenceUrl(e.target.value)}
+                placeholder="https://docs.jginnovative.internal/..."
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900"
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setMilestoneToSubmit(null)}
+                className="px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isMilestoneActionLoading}
+                onClick={async () => {
+                  if (!evidenceNotes.trim()) {
+                    toast.warning('Acceptance evidence notes are required for review verification!', 'Evidence Required');
+                    return;
+                  }
+                  setIsMilestoneActionLoading(true);
+                  try {
+                    await adminApi.submitMilestoneForReview(milestoneToSubmit.id, evidenceNotes.trim(), evidenceUrl.trim());
+                    toast.success(`Milestone stage ${milestoneToSubmit.sequence} submitted for verification gate!`, 'Submitted For Review');
+                    setMilestoneToSubmit(null);
+                    setEvidenceNotes('');
+                    setEvidenceUrl('');
+                    confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+                    onProjectMutated();
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to submit milestone for review', 'Submission Error');
+                  } finally {
+                    setIsMilestoneActionLoading(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md disabled:opacity-50"
+              >
+                {isMilestoneActionLoading ? 'Submitting...' : 'Submit for Verification Gate (+60 XP)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CONDUCT MILESTONE REVIEW GATE */}
+      {milestoneToReview && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white border border-amber-200 rounded-2xl p-5 sm:p-6 max-w-lg w-full space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto text-left">
+            <h3 className="font-bold text-base text-gray-900">Milestone Verification Gate Decision</h3>
+            <p className="text-xs text-gray-700">
+              Stage {milestoneToReview.sequence}: <strong className="text-gray-900">{milestoneToReview.title}</strong>
+            </p>
+            {milestoneToReview.evidenceNotes && (
+              <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200 text-xs">
+                <span className="text-emerald-700 font-bold block mb-0.5">Submitted Evidence:</span>
+                <p className="text-emerald-900">{milestoneToReview.evidenceNotes}</p>
+              </div>
+            )}
+            <div>
+              <label className="text-xs font-bold text-gray-700 block mb-1">
+                Review Decision Comments (Mandatory for audit):
+              </label>
+              <textarea
+                rows={3}
+                required
+                value={reviewComments}
+                onChange={e => setReviewComments(e.target.value)}
+                placeholder="Enter audit evaluation feedback..."
+                className="w-full bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-900"
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setMilestoneToReview(null)}
+                className="px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isMilestoneActionLoading}
+                onClick={async () => {
+                  if (!reviewComments.trim()) {
+                    toast.warning('Reviewer decision comments are mandatory!', 'Audit Notes Required');
+                    return;
+                  }
+                  setIsMilestoneActionLoading(true);
+                  try {
+                    await adminApi.reviewMilestone(milestoneToReview.id, 'CHANGES_REQUESTED', reviewComments.trim());
+                    toast.warning('Requested revision notes returned to project owner.', 'Changes Requested');
+                    setMilestoneToReview(null);
+                    setReviewComments('');
+                    onProjectMutated();
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to record decision', 'Review Error');
+                  } finally {
+                    setIsMilestoneActionLoading(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-50 text-rose-700 border border-rose-200 disabled:opacity-50"
+              >
+                Request Changes
+              </button>
+              <button
+                type="button"
+                disabled={isMilestoneActionLoading}
+                onClick={async () => {
+                  if (!reviewComments.trim()) {
+                    toast.warning('Reviewer decision comments are mandatory!', 'Audit Notes Required');
+                    return;
+                  }
+                  setIsMilestoneActionLoading(true);
+                  try {
+                    await adminApi.reviewMilestone(milestoneToReview.id, 'APPROVED', reviewComments.trim());
+                    toast.success('Milestone deliverable approved & acceptance completed!', 'Gate Approved');
+                    setMilestoneToReview(null);
+                    setReviewComments('');
+                    confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+                    onProjectMutated();
+                  } catch (err: any) {
+                    toast.error(err.message || 'Failed to record decision', 'Review Error');
+                  } finally {
+                    setIsMilestoneActionLoading(false);
+                  }
+                }}
+                className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md disabled:opacity-50"
+              >
+                Approve & Complete (+{milestoneToReview.xpReward} XP)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

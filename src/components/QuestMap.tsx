@@ -163,7 +163,10 @@ export const ProjectExpeditionRoadmap: React.FC<ProjectExpeditionRoadmapProps> =
     .filter(s => s.status === 'APPROVED_COMPLETED')
     .reduce((acc, s) => acc + (s.xpReward || 0), 0);
 
-  const inspectedStage = selectedStage || activeStage || stages[0];
+  const inspectedStage =
+    (selectedStage ? stages.find(s => String(s.id) === String(selectedStage.id)) : null) ||
+    activeStage ||
+    stages[0];
 
   const handleNodeClick = (st: Milestone) => {
     setSelectedStage(st);
@@ -936,9 +939,15 @@ export const ProjectExpeditionRoadmap: React.FC<ProjectExpeditionRoadmapProps> =
                     <span>Conquer Checkpoint (+150 XP)</span>
                   </button>
                 )
-              ) : (
+              ) : (() => {
+                const canConductReview =
+                  isLeader ||
+                  Number(inspectedStage.reviewerId) === Number(currentUser.id) ||
+                  ['ADMIN', 'CEO', 'COO'].includes(currentUser.role);
+
+                return (
                 <>
-                  {/* Submit for Review Action (Contributor / Owner) */}
+                  {/* Submit for Review Action (Contributor / Owner / Lead Reviewer / Management) */}
                   {(inspectedStage.status === 'IN_PROGRESS' || 
                     inspectedStage.status === 'CHANGES_REQUESTED' || 
                     inspectedStage.status === 'NOT_STARTED') && onSubmitForReview && (
@@ -951,15 +960,33 @@ export const ProjectExpeditionRoadmap: React.FC<ProjectExpeditionRoadmapProps> =
                     </button>
                   )}
 
-                  {/* Conduct Review Gate Action (Reviewer / Lead / Management) */}
-                  {inspectedStage.status === 'SUBMITTED_FOR_REVIEW' && onReviewMilestone && (
-                    <button
-                      onClick={() => onReviewMilestone(inspectedStage)}
-                      className="w-full flex items-center justify-center space-x-2 px-5 py-3 rounded-2xl text-xs font-bold bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-lg shadow-amber-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      <span>Conduct Review Gate</span>
-                    </button>
+                  {/* Conduct Review Gate Action (Designated Lead Reviewer / Owner / Management) */}
+                  {inspectedStage.status === 'SUBMITTED_FOR_REVIEW' && (
+                    <>
+                      {onReviewMilestone && canConductReview ? (
+                        <button
+                          onClick={() => onReviewMilestone(inspectedStage)}
+                          className="w-full flex items-center justify-center space-x-2 px-5 py-3 rounded-2xl text-xs font-bold bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white shadow-lg shadow-amber-500/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>Conduct Review Gate</span>
+                        </button>
+                      ) : (
+                        <div className="p-3 bg-amber-950/50 border border-amber-500/40 rounded-2xl text-center text-xs text-amber-300 font-semibold">
+                          Awaiting Lead Reviewer Decision
+                        </div>
+                      )}
+
+                      {onSubmitForReview && (
+                        <button
+                          onClick={() => onSubmitForReview(inspectedStage)}
+                          className="w-full flex items-center justify-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 transition-all cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Update / Resubmit Evidence</span>
+                        </button>
+                      )}
+                    </>
                   )}
 
                   {/* Conquered Badge */}
@@ -975,7 +1002,8 @@ export const ProjectExpeditionRoadmap: React.FC<ProjectExpeditionRoadmapProps> =
                     </div>
                   )}
                 </>
-              )}
+                );
+              })()}
 
               {/* Quick Jump between stages */}
               <div className="pt-2 flex items-center justify-between text-xs text-slate-400">

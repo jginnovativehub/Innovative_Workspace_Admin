@@ -233,6 +233,180 @@ export interface WeekendPolicy {
   updatedAt?: string;
 }
 
+export type CalendarCategory =
+  | 'TEAM_MEETING'
+  | 'DEPARTMENT_MEETING'
+  | 'COMPANY_EVENT'
+  | 'TRAINING'
+  | 'WORKSHOP'
+  | 'HOLIDAY'
+  | 'PERSONAL'
+  | 'PROJECT_REVIEW'
+  | 'ANNOUNCEMENT'
+  | 'PROJECT_MILESTONE';
+
+export type CalendarVisibility = 'ORGANIZATION' | 'DEPARTMENT' | 'PROJECT' | 'PRIVATE' | 'INVITED';
+export type RecurrenceFrequency = 'NONE' | 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'CUSTOM';
+export type RsvpStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'TENTATIVE';
+export type RecurrenceEditScope = 'THIS_ONLY' | 'THIS_AND_FOLLOWING' | 'ALL_SERIES';
+
+export interface CalendarRecurrenceConfig {
+  enabled: boolean;
+  frequency: RecurrenceFrequency;
+  interval: number;
+  daysOfWeek?: number[];
+  dayOfMonth?: number | null;
+  customUnit?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+  endType: 'NEVER' | 'ON_DATE' | 'AFTER_COUNT';
+  endDate?: string | null;
+  count?: number | null;
+}
+
+export interface CalendarAttendee {
+  id?: number | string;
+  eventId?: number;
+  userId: number;
+  status: RsvpStatus;
+  role: 'ORGANIZER' | 'ATTENDEE';
+  respondedAt?: string | null;
+  responseNote?: string;
+  fullName: string;
+  email?: string;
+  department?: string;
+  userRole?: UserRole;
+}
+
+export interface CalendarReminderConfig {
+  offsetMinutes: number;
+}
+
+export interface CalendarEventItem {
+  id: number | string;
+  occurrenceId: string;
+  masterEventId?: number | null;
+  occurrenceDate?: string;
+  isRecurringInstance?: boolean;
+  isOverrideInstance?: boolean;
+  sourceType: 'CALENDAR_EVENT' | 'PROJECT_MILESTONE' | 'HOLIDAY_SYNC';
+  readOnlyInCalendar?: boolean;
+  title: string;
+  description?: string;
+  agenda?: string;
+  category: CalendarCategory;
+  categoryLabel?: string;
+  color?: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'SCHEDULED' | 'CANCELLED' | 'COMPLETED' | 'OVERDUE';
+  visibilityScope: CalendarVisibility;
+  allDay: boolean;
+  startAt: string;
+  endAt: string;
+  timezone: string;
+  location?: string;
+  meetingUrl?: string;
+  organizerId?: number | null;
+  organizerName?: string;
+  organizerEmail?: string | null;
+  department?: string;
+  projectId?: number | null;
+  projectName?: string | null;
+  projectCode?: string | null;
+  milestoneId?: number | null;
+  milestoneTitle?: string;
+  milestoneSequence?: number;
+  milestoneStatus?: string;
+  acceptedAt?: string | null;
+  isCompleted?: boolean;
+  isOverdue?: boolean;
+  reviewerName?: string | null;
+  attendees: CalendarAttendee[];
+  attendeeCount?: number;
+  myRsvpStatus?: RsvpStatus | null;
+  reminders: CalendarReminderConfig[];
+  recurrence: CalendarRecurrenceConfig;
+  externalSync?: {
+    provider: string | null;
+    externalEventId: string | null;
+    syncStatus: string;
+    lastSyncedAt: string | null;
+  };
+  cancellationReason?: string;
+  permissions?: {
+    canEdit: boolean;
+    canDelete: boolean;
+    canRsvp: boolean;
+  };
+}
+
+export interface CalendarSettings {
+  id?: number;
+  allowEmployeeMeetingScheduling: boolean;
+  allowEmployeeDepartmentMeetings: boolean;
+  allowDepartmentHeadOrgEvents: boolean;
+  defaultReminderMinutes: number[];
+  milestoneReminderDaysBefore: number[];
+  enableOverdueMilestoneAlerts: boolean;
+  defaultTimezone: string;
+  departmentHeads: Record<string, number>;
+  externalSyncProviders?: {
+    google?: { configured: boolean; enabled: boolean };
+    microsoft?: { configured: boolean; enabled: boolean };
+  };
+}
+
+export interface CalendarNotificationItem {
+  id: number | string;
+  _id?: string;
+  recipientId: number;
+  linkedNotificationId?: number | string | null;
+  type: string;
+  category?: CalendarCategory;
+  priority?: string;
+  title: string;
+  body: string;
+  eventId?: number | null;
+  occurrenceDate?: string | null;
+  milestoneId?: number | null;
+  projectId?: number | null;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface CalendarMetaResponse {
+  categories: Record<string, { key: string; label: string; color: string; bg: string; border: string }>;
+  priorities: string[];
+  rsvpStatuses: RsvpStatus[];
+  visibilityScopes: CalendarVisibility[];
+  settings: CalendarSettings;
+  capabilities: {
+    isLeadership: boolean;
+    isDepartmentHead: boolean;
+    managedDepartments: string[];
+    canCreateOrgEvent: boolean;
+    canCreateDeptEvent: boolean;
+    canScheduleMeetings: boolean;
+    canManageHolidays: boolean;
+    canManageSettings: boolean;
+  };
+  departments: string[];
+  projects: Array<{ id: number; code: string; name: string; status: string; ownerId: number }>;
+  users: Array<{ id: number; fullName: string; email: string; role: UserRole; department: string; isDepartmentHead?: boolean }>;
+}
+
+export interface CalendarAvailabilityUser {
+  userId: number;
+  fullName: string;
+  department: string;
+  busySlots: Array<{
+    startAt: string;
+    endAt: string;
+    allDay: boolean;
+    title: string;
+    busyOnly: boolean;
+    category: string;
+  }>;
+}
+
 
 
 

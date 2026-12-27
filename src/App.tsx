@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Users, FolderKanban, Settings, FileSearch, 
-  Shield, RefreshCw, Lock, Trophy, Bell, CalendarCheck 
+  Shield, RefreshCw, Lock, Trophy, Bell, CalendarCheck, CalendarDays 
 } from 'lucide-react';
 import { adminApi } from './api';
 import { User, Project, SystemConfig, AuditEvent, MongoStatus, NotificationItem, LeaderboardUser, Badge } from './types';
@@ -15,6 +15,8 @@ import { PersonalProjectTracker } from './components/PersonalProjectTracker';
 import { HallOfFameTab } from './components/tabs/HallOfFameTab';
 import { NotificationsTab } from './components/tabs/NotificationsTab';
 import { AttendanceTab } from './components/tabs/AttendanceTab';
+import { CalendarDashboard } from './components/calendar/CalendarDashboard';
+import { ExpeditionRoadmapModal } from './components/ExpeditionRoadmapModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
 import { LogoutModal } from './components/LogoutModal';
 import { toast } from './context/ToastContext';
@@ -27,7 +29,8 @@ export function App() {
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
 
   // Tab State
-  const [activeTab, setActiveTab] = useState<'USERS' | 'PROJECTS' | 'CONFIG' | 'AUDIT' | 'PERSONAL_PROJECTS' | 'HALL_OF_FAME' | 'NOTIFICATIONS' | 'ATTENDANCE'>('USERS');
+  const [activeTab, setActiveTab] = useState<'USERS' | 'PROJECTS' | 'CONFIG' | 'AUDIT' | 'PERSONAL_PROJECTS' | 'HALL_OF_FAME' | 'NOTIFICATIONS' | 'ATTENDANCE' | 'CALENDAR'>('USERS');
+  const [calendarMilestoneProject, setCalendarMilestoneProject] = useState<Project | null>(null);
 
   // Core Data
   const [users, setUsers] = useState<User[]>([]);
@@ -319,7 +322,19 @@ export function App() {
               }`}
             >
               <CalendarCheck className="w-3.5 h-3.5" />
-              <span>8. Attendance & Roster</span>
+              <span>8. Attendance &amp; Roster</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('CALENDAR')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center space-x-1.5 border whitespace-nowrap shrink-0 ${
+                activeTab === 'CALENDAR'
+                  ? 'bg-red-600 text-white border-red-600 shadow-xs'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <CalendarDays className="w-3.5 h-3.5" />
+              <span>9. Calendar &amp; Schedule</span>
             </button>
           </div>
         </div>
@@ -332,7 +347,7 @@ export function App() {
         )}
 
         {activeTab === 'PROJECTS' && (
-          <ProjectManagementTab projects={projects} users={users} onProjectMutated={loadAllAdminData} />
+          <ProjectManagementTab projects={projects} users={users} currentUser={currentUser} onProjectMutated={loadAllAdminData} />
         )}
 
         {activeTab === 'CONFIG' && systemConfig && (
@@ -374,6 +389,21 @@ export function App() {
             onUserMutated={loadAllAdminData}
           />
         )}
+
+        {activeTab === 'CALENDAR' && currentUser && (
+          <CalendarDashboard
+            currentUser={currentUser}
+            calendarClient={adminApi}
+            themeAccent="red"
+            onNavigateToMilestone={(projId) => {
+              const targetProj = projects.find(p => Number(p.id) === Number(projId)) || null;
+              setActiveTab('PROJECTS');
+              if (targetProj) {
+                setCalendarMilestoneProject(targetProj);
+              }
+            }}
+          />
+        )}
       </main>
 
       {/* Footer */}
@@ -401,6 +431,16 @@ export function App() {
           onClose={() => setIsLeaderboardOpen(false)}
           leaderboard={leaderboard}
           badges={badges}
+          currentUser={currentUser}
+        />
+      )}
+
+      {/* Calendar Synced Milestone Roadmap Preview */}
+      {currentUser && (
+        <ExpeditionRoadmapModal
+          isOpen={!!calendarMilestoneProject}
+          onClose={() => setCalendarMilestoneProject(null)}
+          project={calendarMilestoneProject}
           currentUser={currentUser}
         />
       )}

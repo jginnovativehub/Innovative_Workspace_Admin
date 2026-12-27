@@ -106,3 +106,85 @@ input[type="submit"]:disabled,
 .animate-dash-march {
   animation: dash-march 2s linear infinite;
 }
+
+/* ---------------------------------------------------------------------
+   FULLCALENDAR ENTERPRISE ADMIN THEME
+--------------------------------------------------------------------- */
+.jg-calendar-wrapper .fc {
+  --fc-border-color: #e2e8f0;
+  --fc-today-bg-color: #fef2f2;
+  --fc-now-indicator-color: #dc2626;
+  --fc-page-bg-color: #ffffff;
+  --fc-neutral-bg-color: #f8fafc;
+  --fc-event-border-color: transparent;
+  font-family: inherit;
+}
+
+.jg-calendar-wrapper .fc .fc-col-header-cell {
+  background-color: #f8fafc;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+}
+
+.jg-calendar-wrapper .fc .fc-daygrid-day-number {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  padding: 6px 8px;
+}
+
+.jg-calendar-wrapper .fc .fc-day-today .fc-daygrid-day-number {
+  background-color: #dc2626;
+  color: #ffffff;
+  border-radius: 9999px;
+  min-width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px;
+}
+
+.jg-calendar-wrapper .fc .fc-daygrid-event {
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-top: 2px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.jg-calendar-wrapper .fc .fc-daygrid-event:hover,
+.jg-calendar-wrapper .fc .fc-timegrid-event:hover {
+  filter: brightness(0.95);
+}
+
+.jg-calendar-wrapper .fc .fc-timegrid-slot {
+  height: 44px;
+}
+
+.jg-calendar-wrapper .fc .fc-list-event:hover td {
+  background-color: #f1f5f9;
+}
+
+.jg-calendar-wrapper .fc .fc-daygrid-more-link {
+  font-size: 11px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+@media (max-width: 640px) {
+  .jg-calendar-wrapper .fc .fc-daygrid-day-frame {
+    min-height: 76px;
+  }
+  .jg-calendar-wrapper .fc .fc-col-header-cell {
+    font-size: 10px;
+    padding: 6px 2px;
+  }
+}
