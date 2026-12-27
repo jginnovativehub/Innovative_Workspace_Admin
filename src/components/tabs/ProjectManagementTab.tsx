@@ -348,8 +348,8 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
   return (
     <div className="space-y-5 text-left">
       {/* Top Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-gray-200 p-4 rounded-xl">
-        <div className="flex items-center space-x-3 flex-1 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-gray-200 p-3.5 sm:p-4 rounded-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 sm:max-w-md min-w-0">
           <div className="relative w-full">
             <Search className="w-4 h-4 text-gray-600 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -364,7 +364,7 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs text-gray-700 font-semibold focus:outline-none focus:border-red-500"
+            className="w-full sm:w-auto px-3 py-2 rounded-lg bg-white border border-gray-200 text-xs text-gray-700 font-semibold focus:outline-none focus:border-red-500"
           >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active</option>
@@ -373,14 +373,14 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
           </select>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center justify-between sm:justify-end gap-3">
           <span className="text-xs font-semibold text-gray-900 hidden md:inline">
             Total Projects: <strong className="text-gray-900">{projects.length}</strong>
           </span>
 
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-gray-900 shadow-md shadow-red-600/20 transition-all shrink-0"
+            className="w-full sm:w-auto flex items-center justify-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-md shadow-red-600/20 transition-all shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Provision New Project</span>
@@ -418,7 +418,7 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
             return (
               <div 
                 key={p.id ?? p._id ?? p.code} 
-                className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-lg hover:border-gray-200 transition-all flex flex-col justify-between"
+                className="min-w-0 bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-lg hover:border-gray-200 transition-all flex flex-col justify-between"
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
@@ -477,14 +477,14 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-gray-200 flex items-center justify-between">
-                  <span className="text-[11px] text-gray-600 flex items-center space-x-1">
+                <div className="pt-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <span className="text-[11px] text-gray-600 flex items-center space-x-1 shrink-0">
                     <Calendar className="w-3 h-3 text-gray-600" />
                     <span>Target: <strong className="text-gray-700 font-normal">{projectTarget}</strong></span>
                   </span>
 
                   {/* Actions */}
-                  <div className="flex items-center space-x-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                     {milestonesCount > 0 && (
                       <button
                         onClick={() => setRoadmapProject(p)}
@@ -921,8 +921,8 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
 
       {/* PERMANENT DELETION MODAL */}
       {deleteTargetId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white border border-red-500/40 rounded-2xl max-w-md w-full p-6 text-left shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white border border-red-500/40 rounded-2xl max-w-md w-full p-5 sm:p-6 text-left shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center space-x-2.5 text-red-700">
               <ShieldAlert className="w-6 h-6" />
               <h3 className="font-bold text-base text-gray-900">Permanent Deletion Authorization</h3>
@@ -947,7 +947,7 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
               />
             </div>
 
-            <div className="flex items-center justify-end space-x-3 pt-2 border-t border-gray-200">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 pt-2 border-t border-gray-200">
               <button
                 type="button"
                 onClick={() => setDeleteTargetId(null)}
@@ -959,7 +959,7 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
                 type="button"
                 disabled={isDeleting || deleteReason.trim().length < 5}
                 onClick={handleConfirmDelete}
-                className="cursor-pointer disabled:cursor-not-allowed px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all disabled:opacity-50"
+                className="cursor-pointer disabled:cursor-not-allowed px-4 sm:px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-all disabled:opacity-50"
               >
                 {isDeleting ? 'Deleting...' : 'Confirm Permanent Deletion'}
               </button>
@@ -986,7 +986,7 @@ export const ProjectManagementTab: React.FC<ProjectManagementTabProps> = ({
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Project Code *
